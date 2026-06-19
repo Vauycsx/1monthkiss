@@ -11,8 +11,7 @@
         
         .scene { 
             position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; 
-            justify-content: flex-end; /* Для чату це залишаємо flex-end */
-            padding: 0; transition: opacity 0.8s ease; opacity: 0; overflow: hidden; height: 100vh; width: 100vw; 
+            justify-content: flex-end; padding: 0; transition: opacity 0.8s ease; opacity: 0; overflow: hidden; height: 100vh; width: 100vw; 
         }
         .scene.active { display: flex; opacity: 1; z-index: 10; }
 
@@ -85,19 +84,18 @@
         .puzzle-status { margin-top: 14px; color: #fae3c8; font-size: 0.9rem; opacity: 0.7; min-height: 1.6em; }
         .btn-puzzle-hint { margin-top: 10px; padding: 6px 22px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 30px; background: transparent; color: #fae3c8; font-size: 0.8rem; cursor: pointer; transition: background 0.3s; }
 
-        /* 🔥 ФІНАЛЬНИЙ ЕКРАН — ТЕКСТ ТЕЖ ІДЕАЛЬНО ВІДЦЕНТРОВАНИЙ */
         #scene-confession { 
             background: radial-gradient(ellipse at 50% 30%, #2c1a14, #0d0705); 
             justify-content: center !important; 
             align-items: center !important; 
             padding: 30px 20px; 
-            overflow-y: auto; /* Якщо текст довгий, він прокручується, а не обрізається */
+            overflow-y: auto;
         }
         .confession-text { 
             color: #fae3c8; font-size: clamp(1.4rem, 4.5vw, 2.6rem); text-align: center; 
             line-height: 2.2; font-weight: 300; max-width: 700px; width: 100%;
             text-shadow: 0 0 60px rgba(242, 139, 130, 0.08);
-            padding: 10px 0; /* Трохи повітря зверху та знизу */
+            padding: 10px 0;
         }
         .confession-text .line { 
             opacity: 0; transform: translateY(15px); 
@@ -133,6 +131,10 @@
 <body>
     <div class="scene-transition" id="sceneTransition"></div>
     <div class="confetti-container" id="confettiContainer"></div>
+
+    <!-- 🔈 АУДІО ДЛЯ МУЗИКИ (ЗАМІНЕНО НА ВАШЕ ПОСИЛАННЯ) ТА ЗВУКУ -->
+    <audio id="bgMusic" src="https://www.dropbox.com/scl/fi/nagmzxx09mtf2uiazon8s/0bd634809a0765690dc61f49238977fd.mp3?rlkey=6wckiqt2vc5kd3lvzikfrl3iu&st=aaf1pyyx&dl=1" loop preload="auto"></audio>
+    <audio id="notifSound" src="notification.mp3" preload="auto"></audio> <!-- Якщо файл звуку також на Dropbox, замініть це посилання тут -->
 
     <!-- LOADING -->
     <div class="scene active" id="scene-loading">
@@ -193,7 +195,7 @@
         </div>
     </div>
 
-    <!-- НОВЕ ФІНАЛЬНЕ ЗІЗНАННЯ (СУБТИТРИ З ВЕЛИКОЮ ЗАТРИМКОЮ) -->
+    <!-- ФІНАЛЬНЕ ЗІЗНАННЯ -->
     <div class="scene" id="scene-confession">
         <div class="confession-text" id="confessionText">
             <span class="line" data-delay="600">Дякую тобі...</span>
@@ -236,6 +238,42 @@
             const confessionText = $('#confessionText');
             const freeInput = document.getElementById('freeInput');
             const sendFreeBtn = document.getElementById('sendFreeBtn');
+            const bgMusicAudio = document.getElementById('bgMusic');
+
+            // --- НОВИЙ ПРИЄМНИЙ ЗВУК ПОВІДОМЛЕННЯ (АКОРД) ---
+            let audioCtx = null;
+            function playNotificationSound() {
+                try {
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+
+                    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5 (акорд)
+                    const now = audioCtx.currentTime;
+
+                    notes.forEach((freq, index) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+                        
+                        gain.gain.setValueAtTime(0.1, now + index * 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3 + index * 0.05);
+                        
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        osc.start(now + index * 0.05);
+                        osc.stop(now + 0.4 + index * 0.05);
+                    });
+                } catch(e) {
+                    // Ігноруємо помилки
+                }
+            }
 
             async function switchScene(id, fadeOut = true) {
                 const all = document.querySelectorAll('.scene');
@@ -272,6 +310,13 @@
 
             document.getElementById('startBtn').addEventListener('click', () => {
                 document.getElementById('startBtn').classList.add('hidden');
+                
+                // Запуск локальної музики після кліку користувача
+                bgMusicAudio.volume = 0.3; // 30% гучності
+                bgMusicAudio.play().catch(() => {
+                    // Якщо музика не грає (наприклад, блокування браузера), просто ігноруємо помилку
+                });
+                
                 switchScene('scene-chat').then(() => startChat());
             });
 
@@ -298,6 +343,10 @@
                 }
                 chatMessages.appendChild(div);
                 chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+                // ВІДТВОРЕННЯ НОВОГО ЗВУКУ ПОВІДОМЛЕННЯ
+                playNotificationSound();
+                
                 return div;
             }
 
