@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>1 місяць разом ❤️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; width: 100%; font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif; background: #1a0e0a; color: #fff; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+        
+        .scene { 
+            position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; 
+            justify-content: flex-end; /* Для чату це залишаємо flex-end */
+            padding: 0; transition: opacity 0.8s ease; opacity: 0; overflow: hidden; height: 100vh; width: 100vw; 
+        }
+        .scene.active { display: flex; opacity: 1; z-index: 10; }
+
+        #scene-loading { background: radial-gradient(ellipse at center, #2c1810, #0d0705); justify-content: center; padding: 24px; }
+        .loading-text { font-size: clamp(1.6rem, 6vw, 3.2rem); color: #fae3c8; text-align: center; line-height: 1.6; font-weight: 300; max-width: 600px; text-shadow: 0 0 40px rgba(242, 139, 130, 0.15); }
+        .loading-text .heart { color: #f28b82; display: inline-block; animation: pulse-heart 1.8s infinite; }
+        @keyframes pulse-heart { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+        .btn-primary { margin-top: 36px; padding: 14px 48px; border: none; border-radius: 50px; background: linear-gradient(135deg, #f28b82, #d96b62); color: #fff; font-size: 1.15rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 24px rgba(242, 139, 130, 0.35); transition: transform 0.3s, box-shadow 0.3s; touch-action: manipulation; }
+        .btn-primary:active { transform: scale(0.94); }
+
+        #scene-chat { background: #000; padding: 0; position: relative; justify-content: flex-end; }
+        .room-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; display: flex; z-index: 0; pointer-events: none; }
+        .room-half { width: 50vw; height: 100vh; background-size: cover; background-position: center bottom; position: relative; }
+        .room-half.left { background-image: url('https://i.ibb.co/G4trqftQ/Chat-GPT-Image-Jun-19-2026-07-42-07-PM.png'); }
+        .room-half.right { background-image: url('https://i.ibb.co/Kpj410hj/Chat-GPT-Image-Jun-19-2026-07-42-13-PM.png'); }
+        .room-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.4); z-index: 1; pointer-events: none; }
+
+        .sprite-max, .sprite-lera { position: absolute; bottom: 0; z-index: 2; pointer-events: none; display: block; object-fit: contain; }
+        .sprite-max { left: 0; height: 55vh; width: auto; object-position: bottom left; }
+        .sprite-lera { right: 0; height: 55vh; width: auto; object-position: bottom right; }
+
+        .chat-wrapper { width: 100%; max-width: 500px; height: 100%; display: flex; flex-direction: column; position: relative; z-index: 3; padding: 0 8px 30px 8px; box-sizing: border-box; justify-content: flex-end; }
+        .chat-header { padding: 10px 14px; display: flex; align-items: center; gap: 12px; background: rgba(20, 15, 14, 0.85); backdrop-filter: blur(10px); border-radius: 20px; margin: 8px 0; flex-shrink: 0; box-shadow: 0 4px 20px rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.05); }
+        .chat-header .avatar { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+        .chat-header .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .chat-header .info { flex: 1; }
+        .chat-header .info .name { font-weight: 600; font-size: 1.1rem; color: #fae3c8; font-family: 'Pacifico', cursive; }
+        .chat-header .info .status { font-size: 0.75rem; opacity: 0.6; display: flex; align-items: center; gap: 4px; color: #fae3c8; }
+        .chat-header .info .status .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #6fcf97; animation: blink-dot 1.6s infinite; }
+        @keyframes blink-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+        .chat-messages { flex: 1; overflow-y: auto; padding: 8px 4px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; margin-bottom: 8px; }
+        .msg { max-width: 80%; padding: 12px 18px; border-radius: 18px; font-size: 0.95rem; line-height: 1.4; animation: msg-in 0.4s ease; word-break: break-word; position: relative; }
+        @keyframes msg-in { 0% { opacity: 0; transform: translateY(12px) scale(0.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+        .msg.max { align-self: flex-start; background: rgba(255, 240, 235, 0.15); border: 1px solid rgba(255, 255, 255, 0.08); color: #fae3c8; border-bottom-left-radius: 4px; backdrop-filter: blur(4px); }
+        .msg.lera { align-self: flex-end; background: rgba(255, 220, 200, 0.85); color: #2c1810; border-bottom-right-radius: 4px; position: relative; }
+        .msg.lera .reaction {
+            position: absolute; bottom: -20px; right: -8px; background: rgba(30, 20, 18, 0.8);
+            backdrop-filter: blur(4px); border-radius: 50%; padding: 2px 6px; font-size: 1.2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3); pointer-events: none;
+            animation: pop-reaction 0.3s ease; border: 1px solid rgba(255,255,255,0.05);
+        }
+        @keyframes pop-reaction { 0% { transform: scale(0) rotate(20deg); } 100% { transform: scale(1) rotate(0deg); } }
+        .msg img { max-width: 100%; border-radius: 12px; margin-top: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+
+        .typing-indicator { align-self: flex-start; display: none; align-items: center; gap: 6px; padding: 8px 14px; background: rgba(255, 240, 235, 0.15); border-radius: 18px; border-bottom-left-radius: 4px; color: #fae3c8; font-size: 0.85rem; opacity: 0.7; backdrop-filter: blur(4px); }
+        .typing-indicator .dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #fae3c8; margin: 0 2px; animation: typing-dot 1.2s infinite; }
+        @keyframes typing-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+        .chat-options-area { display: none; flex-direction: column; gap: 8px; padding: 0 0 8px 0; flex-shrink: 0; }
+        .chat-options-area.active { display: flex; }
+        .btn-option { padding: 14px 20px; border: none; border-radius: 16px; background: rgba(40, 30, 27, 0.85); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.1); color: #fae3c8; font-size: 1rem; font-weight: 500; cursor: pointer; transition: transform 0.2s, background 0.2s; text-align: left; touch-action: manipulation; width: 100%; }
+        .btn-option:active { transform: scale(0.96); }
+
+        .free-input-area { display: flex; gap: 8px; padding: 8px 0 0 0; flex-shrink: 0; }
+        .free-input-area input { flex: 1; padding: 12px 16px; border: none; border-radius: 30px; background: rgba(255, 255, 255, 0.08); color: #fae3c8; font-size: 1rem; outline: none; transition: background 0.3s; border: 1px solid rgba(255, 255, 255, 0.05); }
+        .free-input-area input::placeholder { color: rgba(250, 227, 200, 0.4); }
+        .free-input-area input:focus { background: rgba(255, 255, 255, 0.15); }
+        .free-input-area button { padding: 10px 20px; border: none; border-radius: 30px; background: linear-gradient(135deg, #f28b82, #d96b62); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform 0.2s; box-shadow: 0 4px 12px rgba(242, 139, 130, 0.2); }
+        .free-input-area button:active { transform: scale(0.94); }
+
+        #scene-puzzle { background: radial-gradient(ellipse at center, #3d1f18, #1a0e0a); padding: 16px; justify-content: center; }
+        .puzzle-container { background: rgba(30, 20, 18, 0.8); backdrop-filter: blur(14px); border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.08); padding: 24px 20px 28px; max-width: 400px; width: 100%; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); text-align: center; display: flex; flex-direction: column; align-items: center; }
+        .puzzle-title { color: #fae3c8; font-size: 1.1rem; font-weight: 400; margin-bottom: 16px; letter-spacing: 0.02em; }
+        .puzzle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; aspect-ratio: 1/1; max-width: 280px; touch-action: none; position: relative; }
+        .puzzle-tile { border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: grab; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); touch-action: none; position: relative; will-change: transform; transition: transform 0.2s ease, box-shadow 0.2s ease; background-size: 300% 300%; background-image: url('https://i.ibb.co/W4bn0YyG/Chat-GPT-Image-Jun-19-2026-08-30-57-PM.png'); }
+        .puzzle-tile:active { cursor: grabbing; }
+        .puzzle-tile.empty { background: rgba(255, 255, 255, 0.04); box-shadow: none; cursor: default; border: 1px dashed rgba(255, 255, 255, 0.08); background-image: none; }
+        .puzzle-tile.solved { box-shadow: 0 0 30px rgba(245, 203, 167, 0.25); }
+        .puzzle-status { margin-top: 14px; color: #fae3c8; font-size: 0.9rem; opacity: 0.7; min-height: 1.6em; }
+        .btn-puzzle-hint { margin-top: 10px; padding: 6px 22px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 30px; background: transparent; color: #fae3c8; font-size: 0.8rem; cursor: pointer; transition: background 0.3s; }
+
+        /* 🔥 ФІНАЛЬНИЙ ЕКРАН — ТЕКСТ ТЕЖ ІДЕАЛЬНО ВІДЦЕНТРОВАНИЙ */
+        #scene-confession { 
+            background: radial-gradient(ellipse at 50% 30%, #2c1a14, #0d0705); 
+            justify-content: center !important; 
+            align-items: center !important; 
+            padding: 30px 20px; 
+            overflow-y: auto; /* Якщо текст довгий, він прокручується, а не обрізається */
+        }
+        .confession-text { 
+            color: #fae3c8; font-size: clamp(1.4rem, 4.5vw, 2.6rem); text-align: center; 
+            line-height: 2.2; font-weight: 300; max-width: 700px; width: 100%;
+            text-shadow: 0 0 60px rgba(242, 139, 130, 0.08);
+            padding: 10px 0; /* Трохи повітря зверху та знизу */
+        }
+        .confession-text .line { 
+            opacity: 0; transform: translateY(15px); 
+            transition: opacity 1.2s ease, transform 1.2s ease; display: block; 
+        }
+        .confession-text .line.show { opacity: 1; transform: translateY(0); }
+        .confession-text .line.heart-line { 
+            color: #f28b82 !important; font-size: 1.3em; margin-top: 25px; 
+            text-shadow: 0 0 20px rgba(242, 139, 130, 0.3); 
+        }
+
+        #scene-invitation { background: radial-gradient(ellipse at 50% 30%, #3d1f18, #1a0e0a); padding: 16px; justify-content: center; }
+        .invite-card { background: rgba(30, 20, 18, 0.8); backdrop-filter: blur(14px); border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.08); padding: 32px 24px; max-width: 400px; width: 100%; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); text-align: center; }
+        .invite-card .question { color: #fae3c8; font-size: clamp(1.2rem, 4vw, 1.8rem); font-weight: 300; margin-bottom: 24px; line-height: 1.6; }
+        .invite-options { display: flex; flex-direction: column; gap: 12px; }
+        .invite-options .btn-option { padding: 14px 20px; border: none; border-radius: 50px; font-size: 1.05rem; font-weight: 500; cursor: pointer; transition: transform 0.3s; touch-action: manipulation; text-align: center; }
+        .btn-yes { background: linear-gradient(135deg, #f28b82, #d96b62); color: #fff; box-shadow: 0 4px 20px rgba(242, 139, 130, 0.3); }
+        .btn-no { background: rgba(255, 255, 255, 0.06); color: #fae3c8; border: 1px solid rgba(255, 255, 255, 0.08); }
+
+        .confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 100; overflow: hidden; }
+        .confetti-piece { position: absolute; width: 10px; height: 10px; top: -20px; opacity: 0; animation: confetti-fall linear forwards; }
+        @keyframes confetti-fall { 0% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); } 100% { opacity: 0; transform: translateY(110vh) rotate(720deg) scale(0.4); } }
+        .scene-transition { position: fixed; inset: 0; z-index: 99; pointer-events: none; background: #1a0e0a; opacity: 0; transition: opacity 0.6s ease; }
+        .scene-transition.active { opacity: 1; pointer-events: all; }
+        
+        @media (max-width: 480px) {
+            .sprite-max, .sprite-lera { height: 40vh; }
+            .chat-wrapper { max-height: 95vh; padding: 0 4px 20px 4px; }
+            .msg { font-size: 0.88rem; padding: 10px 14px; max-width: 80%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="scene-transition" id="sceneTransition"></div>
+    <div class="confetti-container" id="confettiContainer"></div>
+
+    <!-- LOADING -->
+    <div class="scene active" id="scene-loading">
+        <div class="loading-text">
+            <span style="display:block; opacity:0;" id="line1">Рівно місяць тому...</span>
+            <span style="display:block; opacity:0; margin-top:12px;" id="line2">Моє життя стало трішки кращим <span class="heart">❤️</span></span>
+        </div>
+        <button class="btn-primary hidden" id="startBtn">Почати історію</button>
+    </div>
+
+    <!-- CHAT -->
+    <div class="scene" id="scene-chat">
+        <div class="room-container">
+            <div class="room-half left"></div>
+            <div class="room-half right"></div>
+            <div class="room-overlay"></div>
+        </div>
+        <img src="https://i.ibb.co/QyJX9nd/Chat-GPT-Image-Jun-19-2026-07-58-18-PM.png" class="sprite-max" alt="Макс">
+        <img src="https://i.ibb.co/99PYLsrN/Chat-GPT-Image-Jun-19-2026-07-58-27-PM.png" class="sprite-lera" alt="Лера">
+
+        <div class="chat-wrapper">
+            <div style="display:flex; gap:8px; flex-shrink:0; padding: 0 4px;">
+                <div class="chat-header" style="flex:1;">
+                    <div class="avatar"><img src="https://i.ibb.co/4cZbt57/2026-06-19-211123.png" alt="Max"></div>
+                    <div class="info"><div class="name">Макс</div><div class="status"><span class="dot"></span> онлайн</div></div>
+                </div>
+                <div class="chat-header" style="flex:1;">
+                    <div class="info" style="text-align:right;">
+                        <div class="name">Принцеса 👑</div>
+                        <div class="status" style="justify-content:flex-end;"><span class="dot"></span> онлайн</div>
+                    </div>
+                    <div class="avatar"><img src="https://i.ibb.co/v4SKz1Wd/2026-06-19-211141.png" alt="Lera"></div>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="typing-indicator" id="typingIndicator"><span>Макс друкує</span><span class="dots"><span></span><span></span><span></span></span></div>
+
+            <div class="chat-options-area" id="chatOptions">
+                <button class="btn-option" data-value="Так! Показуй швидше 😍"><span class="icon">😍</span> Так! Показуй швидше 😍</button>
+                <button class="btn-option" data-value="Тільки без підказок! 😉"><span class="icon">😉</span> Тільки без підказок! 😉</button>
+            </div>
+
+            <div class="free-input-area" id="freeInputArea">
+                <input type="text" id="freeInput" placeholder="Напиши щось Максу..." autocomplete="off">
+                <button id="sendFreeBtn">Надіслати</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PUZZLE -->
+    <div class="scene" id="scene-puzzle">
+        <div class="puzzle-container">
+            <div class="puzzle-title">🔐 <span class="heart">❤️</span> маленький сюрприз</div>
+            <div class="puzzle-grid" id="puzzleGrid"></div>
+            <div class="puzzle-status" id="puzzleStatus">Склади пазл, щоб побачити ❤️</div>
+            <button class="btn-puzzle-hint" id="puzzleHintBtn">💡 підказка</button>
+        </div>
+    </div>
+
+    <!-- НОВЕ ФІНАЛЬНЕ ЗІЗНАННЯ (СУБТИТРИ З ВЕЛИКОЮ ЗАТРИМКОЮ) -->
+    <div class="scene" id="scene-confession">
+        <div class="confession-text" id="confessionText">
+            <span class="line" data-delay="600">Дякую тобі...</span>
+            <span class="line" data-delay="1600">За цей місяць.</span>
+            <span class="line" data-delay="2600">За всі повідомлення.</span>
+            <span class="line" data-delay="3600">За всі усмішки.</span>
+            <span class="line" data-delay="4600">За те, що ти є <span class="heart">❤️</span></span>
+            <span class="line" data-delay="5600">Ти зробила моє життя яскравішим.</span>
+            <span class="line" data-delay="6600">Кожен день з тобою — це свято.</span>
+            <span class="line" data-delay="7600">Я хочу бути поруч з тобою завжди.</span>
+            <span class="line" data-delay="8600">Дякую за твою турботу та тепло.</span>
+            <span class="line" data-delay="9600">Ти так важлива для мене...</span>
+            <span class="line heart-line" data-delay="10600">Я тебе кохаю. Ти найкраще, що я зустрічав! ❤️</span>
+        </div>
+    </div>
+
+    <!-- ЗАПРОШЕННЯ НА ПОБАЧЕННЯ -->
+    <div class="scene" id="scene-invitation">
+        <div class="invite-card">
+            <div class="question">Хочеш піти зі мною на побачення?<br><span style="font-size:1.8rem; margin-top:6px; display:block;">🍿🎬</span></div>
+            <div class="invite-options"><button class="btn-option btn-yes" id="inviteYes">Так хочу ❤️</button><button class="btn-option btn-no" id="inviteNo">Ні, давай пізніше 😔</button></div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+            
+            const $ = (s) => document.querySelector(s);
+            const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+            const shuffleArray = (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+
+            const sceneTransition = $('#sceneTransition');
+            const chatMessages = $('#chatMessages');
+            const typingIndicator = $('#typingIndicator');
+            const chatOptions = $('#chatOptions');
+            const puzzleGrid = $('#puzzleGrid');
+            const puzzleStatus = $('#puzzleStatus');
+            const puzzleHintBtn = $('#puzzleHintBtn');
+            const confessionText = $('#confessionText');
+            const freeInput = document.getElementById('freeInput');
+            const sendFreeBtn = document.getElementById('sendFreeBtn');
+
+            async function switchScene(id, fadeOut = true) {
+                const all = document.querySelectorAll('.scene');
+                if (fadeOut) { sceneTransition.classList.add('active'); await sleep(400); }
+                all.forEach(s => s.classList.remove('active'));
+                const target = document.getElementById(id);
+                if (target) target.classList.add('active');
+                if (fadeOut) { await sleep(200); sceneTransition.classList.remove('active'); }
+            }
+
+            function fireConfetti(count = 120) {
+                const colors = ['#f28b82', '#f5cba7', '#fae3c8', '#ffd4c9', '#ffb8a7', '#ff6b6b', '#ffd93d', '#fff'];
+                for (let i = 0; i < count; i++) {
+                    const piece = document.createElement('div');
+                    piece.className = 'confetti-piece';
+                    const size = 6 + Math.random() * 10;
+                    piece.style.width = size + 'px'; piece.style.height = (Math.random() > 0.5 ? size : size * (0.4 + Math.random() * 0.8)) + 'px';
+                    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                    piece.style.left = Math.random() * 100 + '%';
+                    piece.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+                    piece.style.animationDelay = (Math.random() * 1.2) + 's';
+                    document.getElementById('confettiContainer').appendChild(piece);
+                    setTimeout(() => piece.remove(), 4500);
+                }
+            }
+
+            async function initLoading() {
+                const l1 = $('#line1'), l2 = $('#line2');
+                await sleep(400); l1.style.transition = 'opacity 1.2s ease'; l1.style.opacity = '1';
+                await sleep(1200); l2.style.transition = 'opacity 1.2s ease'; l2.style.opacity = '1';
+                await sleep(1400); document.getElementById('startBtn').classList.remove('hidden');
+            }
+
+            document.getElementById('startBtn').addEventListener('click', () => {
+                document.getElementById('startBtn').classList.add('hidden');
+                switchScene('scene-chat').then(() => startChat());
+            });
+
+            const chatFlow = [
+                { speaker: 'max', text: 'Привіт, моя радість! ❤️' },
+                { speaker: 'max', text: 'Уявляєш, сьогодні рівно місяць... 🥰' },
+                { speaker: 'max', text: 'Як швидко летить час, коли поруч ти!' },
+                { speaker: 'max', text: 'Мені здається, я закохуюсь у тебе все більше з кожним днем 💘' },
+                { speaker: 'max', text: 'https://i.ibb.co/1Gqb68Cv/78d1962aabe8ed7167ddf43c02a89646.jpg', type: 'image' },
+                { speaker: 'max', text: 'Я приготував для тебе один маленький сюрприз... 🔐' },
+                { speaker: 'max', text: 'Склади його, і побачиш сюрприз 🔐' },
+                { speaker: 'lera', waitForInput: true, options: ['Так! Показуй швидше 😍', 'Тільки без підказок! 😉'], trigger: 'puzzle' }
+            ];
+
+            function addMessage(speaker, content, type = 'text') {
+                const div = document.createElement('div');
+                div.className = 'msg ' + speaker;
+                if (type === 'image') {
+                    const img = document.createElement('img');
+                    img.src = content; img.alt = "Фото";
+                    div.appendChild(img);
+                } else {
+                    div.innerHTML = content;
+                }
+                chatMessages.appendChild(div);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                return div;
+            }
+
+            function addReactionToLastMessage(emoji) {
+                const messages = chatMessages.querySelectorAll('.msg.lera');
+                if (messages.length === 0) return;
+                const lastMsg = messages[messages.length - 1];
+                if (!lastMsg.querySelector('.reaction')) {
+                    const reactionSpan = document.createElement('span');
+                    reactionSpan.className = 'reaction';
+                    reactionSpan.textContent = emoji;
+                    lastMsg.appendChild(reactionSpan);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+            }
+
+            let chatFlowIndex = 0, isWaitingForLera = false;
+            let isInMovieFlow = false, isWaitingForMovieReply = false;
+            let movieStepIndex = -1;
+
+            async function showTyping(text) {
+                const duration = Math.max(1000, text.length * 25);
+                typingIndicator.style.display = 'flex';
+                await sleep(duration);
+            }
+            async function hideTyping() { typingIndicator.style.display = 'none'; }
+
+            async function startChat() {
+                chatFlowIndex = 0; chatMessages.innerHTML = ''; isWaitingForLera = false; isInMovieFlow = false; movieStepIndex = -1;
+                chatOptions.classList.remove('active');
+                await processNextChat();
+            }
+
+            async function processNextChat() {
+                if (chatFlowIndex >= chatFlow.length) return;
+                const step = chatFlow[chatFlowIndex];
+                if (step.speaker === 'max') {
+                    await showTyping(step.text);
+                    await sleep(600);
+                    await hideTyping();
+                    addMessage('max', step.text, step.type || 'text');
+                    chatFlowIndex++;
+                    const pause = Math.max(1000, step.text.length * 15);
+                    await sleep(pause);
+                    await processNextChat();
+                } else if (step.speaker === 'lera' && step.waitForInput) {
+                    isWaitingForLera = true;
+                    chatOptions.classList.add('active');
+                    const buttons = chatOptions.querySelectorAll('.btn-option');
+                    if (step.options && step.options.length === 2) {
+                        buttons[0].innerHTML = `<span class="icon">${step.options[0].split(' ')[0]}</span> ${step.options[0]}`;
+                        buttons[0].dataset.value = step.options[0];
+                        buttons[1].innerHTML = `<span class="icon">${step.options[1].split(' ')[0]}</span> ${step.options[1]}`;
+                        buttons[1].dataset.value = step.options[1];
+                    }
+                }
+            }
+
+            function handleLeraResponse(text, trigger) {
+                if (!isWaitingForLera) return;
+                isWaitingForLera = false;
+                chatOptions.classList.remove('active');
+                addMessage('lera', text);
+                chatFlowIndex++;
+                
+                if (trigger === 'puzzle') {
+                    setTimeout(() => switchScene('scene-puzzle').then(initPuzzle), 700);
+                } else {
+                    setTimeout(processNextChat, 600);
+                }
+            }
+
+            chatOptions.addEventListener('click', (e) => {
+                const btn = e.target.closest('.btn-option');
+                if (!btn) return;
+                if (isInMovieFlow) {
+                    handleMovieTextReply(btn.dataset.value);
+                } else if (isWaitingForLera) {
+                    const step = chatFlow[chatFlowIndex];
+                    handleLeraResponse(btn.dataset.value, step.trigger);
+                }
+            });
+
+            const movieFlow = [
+                { title: 'Диявол носить прада 2', image: 'https://i.ibb.co/Lh86QNt9/image.png' },
+                { title: 'Мужское женское', image: 'https://i.ibb.co/21F72rz5/image.png' },
+                { title: 'монстр хай', image: 'https://i.ibb.co/CK8J2qL2/image.png' },
+                { title: 'послухати музику', image: 'https://i.ibb.co/chqPMm3V/image.png' }
+            ];
+
+            async function startMovieSelection() {
+                isInMovieFlow = true;
+                movieStepIndex = -1;
+                isWaitingForMovieReply = true;
+                
+                await showTyping("давай оберемо разом що дивитися будемо?");
+                await sleep(600);
+                await hideTyping();
+                addMessage('max', "Давай оберемо разом що дивитися будемо? 😊");
+                await sleep(800);
+                
+                chatOptions.classList.add('active');
+                const buttons = chatOptions.querySelectorAll('.btn-option');
+                buttons[0].innerHTML = `<span class="icon">🤗</span> Давай`;
+                buttons[0].dataset.value = "Давай";
+                buttons[1].innerHTML = `<span class="icon">😌</span> Вибирай сам`;
+                buttons[1].dataset.value = "Вибирай сам";
+                
+                addMessage('max', "Просто напиши 'давай' або 'вибирай сам' у поле вводу, або скористайся кнопками 😉");
+            }
+
+            function handleMovieTextReply(text) {
+                const lowerText = text.toLowerCase();
+                
+                const specialWords = ['кохаю', 'люблю', 'чудо', 'милий', 'найкращий', 'чудовий'];
+                for (let word of specialWords) {
+                    if (lowerText.includes(word)) {
+                        setTimeout(() => {
+                            addMessage('max', 'взаємно кіса ❤️');
+                        }, 1000);
+                        return;
+                    }
+                }
+
+                if (movieStepIndex === -1) {
+                    if (lowerText.includes('давай') || lowerText.includes('так') || lowerText.includes('ок')) {
+                        movieStepIndex = 0;
+                        setTimeout(() => {
+                            addMessage('max', "Чудово! Перший варіант...");
+                            setTimeout(() => showMovieOption(0), 800);
+                        }, 400);
+                    } else if (lowerText.includes('вибирай') || lowerText.includes('сам')) {
+                        movieStepIndex = 0;
+                        setTimeout(() => {
+                            addMessage('max', "Тоді лови перший варіант!");
+                            setTimeout(() => showMovieOption(0), 800);
+                        }, 400);
+                    } else {
+                        setTimeout(() => addReactionToLastMessage('❤️'), 800);
+                    }
+                    return;
+                }
+
+                if (lowerText.includes('давай') || lowerText.includes('так') || lowerText.includes('ок') || lowerText.includes('погоджуюсь')) {
+                    isInMovieFlow = false; isWaitingForMovieReply = false; chatOptions.classList.remove('active');
+                    
+                    setTimeout(() => {
+                        addMessage('max', "Я знав, що тобі сподобається! ❤️ Я щиро тебе люблю і хочу бути твоїм чоловіком. А тепер дозволь мені сказати тобі щось важливе...");
+                        setTimeout(() => {
+                            switchScene('scene-confession').then(() => startConfession());
+                        }, 3000);
+                    }, 400);
+                    return;
+                }
+
+                if (lowerText.includes('ні') || lowerText.includes('наступний') || lowerText.includes('далі') || lowerText.includes('не хочу')) {
+                    if (movieStepIndex < movieFlow.length - 1) {
+                        movieStepIndex++;
+                        setTimeout(() => showMovieOption(movieStepIndex), 1000);
+                    } else {
+                        isInMovieFlow = false; isWaitingForMovieReply = false; chatOptions.classList.remove('active');
+                        setTimeout(() => {
+                            addMessage('max', "якщо хочеш можеш написати мені що ти би хотіла в телеграм і ми поробимо саме те що ти хочеш!");
+                            setTimeout(() => {
+                                switchScene('scene-confession').then(() => startConfession());
+                            }, 4500);
+                        }, 800);
+                    }
+                    return;
+                }
+
+                setTimeout(() => addReactionToLastMessage('❤️'), 800);
+            }
+
+            function showMovieOption(index) {
+                const movie = movieFlow[index];
+                isWaitingForMovieReply = true;
+                addMessage('max', movie.title);
+                setTimeout(() => addMessage('max', movie.image, 'image'), 400);
+                setTimeout(() => {
+                    addMessage('max', "Ну як тобі? Напиши 'давай' або 'наступний' 👇");
+                }, 600);
+                
+                setTimeout(() => {
+                    chatOptions.classList.add('active');
+                    const buttons = chatOptions.querySelectorAll('.btn-option');
+                    const lastBtnText = index === movieFlow.length - 1 ? "Далі" : "Наступний";
+                    
+                    buttons[0].innerHTML = `<span class="icon">💖</span> Давай`;
+                    buttons[0].dataset.value = "Давай";
+                    buttons[1].innerHTML = `<span class="icon">➡️</span> ${lastBtnText}`;
+                    buttons[1].dataset.value = "Наступний";
+                }, 700);
+            }
+
+            function sendFreeMessage() {
+                const text = freeInput.value.trim();
+                if (!text) return;
+                freeInput.value = '';
+                
+                addMessage('lera', text);
+                
+                if (isInMovieFlow && isWaitingForMovieReply) {
+                    handleMovieTextReply(text);
+                    return;
+                }
+
+                if (isWaitingForLera) return;
+
+                const lowerText = text.toLowerCase();
+                const specialWords = ['кохаю', 'люблю', 'чудо', 'милий', 'найкращий', 'чудовий'];
+                let foundSpecial = false;
+                
+                for (let word of specialWords) {
+                    if (lowerText.includes(word)) {
+                        foundSpecial = true;
+                        break;
+                    }
+                }
+
+                if (foundSpecial) {
+                    setTimeout(() => {
+                        addMessage('max', 'взаємно кіса ❤️');
+                    }, 1000);
+                } else {
+                    setTimeout(() => {
+                        addReactionToLastMessage('❤️');
+                    }, 700);
+                }
+            }
+
+            sendFreeBtn.addEventListener('click', sendFreeMessage);
+            freeInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') sendFreeMessage();
+            });
+
+            let puzzleTiles = [], emptyIndex = 8, puzzleSolved = false;
+            let dragStartIdx = -1, dragStartTile = null, dragStartX = 0, dragStartY = 0;
+
+            function isSolvable(arr) {
+                let inv = 0; const flat = arr.filter(x => x !== 0);
+                for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) if (flat[i] > flat[j]) inv++;
+                return inv % 2 === 0;
+            }
+
+            function initPuzzle() {
+                const tiles = [1,2,3,4,5,6,7,8,0]; let shuffled = [...tiles];
+                do { shuffled = shuffleArray([...tiles]); } while (isSolvable(shuffled) === false);
+                puzzleTiles = shuffled; emptyIndex = puzzleTiles.indexOf(0); puzzleSolved = false;
+                renderPuzzle(); puzzleStatus.textContent = 'Склади пазл, щоб побачити ❤️';
+            }
+
+            function renderPuzzle() {
+                puzzleGrid.innerHTML = '';
+                for (let i = 0; i < puzzleTiles.length; i++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'puzzle-tile'; tile.dataset.index = i;
+                    if (puzzleTiles[i] === 0) {
+                        tile.classList.add('empty');
+                    } else {
+                        const val = puzzleTiles[i] - 1; const row = Math.floor(val / 3), col = val % 3;
+                        tile.style.backgroundPosition = `calc(${col} * 100% / 2) calc(${row} * 100% / 2)`;
+                        tile.addEventListener('pointerdown', onTilePointerDown);
+                    }
+                    puzzleGrid.appendChild(tile);
+                }
+                if (puzzleSolved) document.querySelectorAll('.puzzle-tile:not(.empty)').forEach(el => el.classList.add('solved'));
+            }
+
+            function getAdjacentIndices(idx) {
+                const row = Math.floor(idx / 3), col = idx % 3; const adj = [];
+                if (row > 0) adj.push(idx - 3); if (row < 2) adj.push(idx + 3);
+                if (col > 0) adj.push(idx - 1); if (col < 2) adj.push(idx + 1);
+                return adj;
+            }
+
+            function tryMove(idx) {
+                if (puzzleSolved) return false;
+                if (!getAdjacentIndices(idx).includes(emptyIndex)) return false;
+                puzzleTiles[emptyIndex] = puzzleTiles[idx]; puzzleTiles[idx] = 0; emptyIndex = idx;
+                renderPuzzle();
+                if (checkSolved()) {
+                    puzzleSolved = true;
+                    puzzleStatus.textContent = '🎉 Ти зібрала! ❤️';
+                    document.querySelectorAll('.puzzle-tile:not(.empty)').forEach(el => el.classList.add('solved'));
+                    
+                    setTimeout(() => { 
+                        fireConfetti(150); 
+                        switchScene('scene-chat').then(() => {
+                            startMovieSelection();
+                        });
+                    }, 600);
+                }
+                return true;
+            }
+
+            function checkSolved() {
+                for (let i = 0; i < puzzleTiles.length - 1; i++) if (puzzleTiles[i] !== i + 1) return false;
+                return puzzleTiles[puzzleTiles.length - 1] === 0;
+            }
+
+            function onTilePointerDown(e) {
+                if (puzzleSolved) return;
+                const tile = e.currentTarget;
+                dragStartIdx = parseInt(tile.dataset.index);
+                if (!getAdjacentIndices(dragStartIdx).includes(emptyIndex)) return;
+                dragStartTile = tile;
+                const rect = tile.getBoundingClientRect();
+                dragStartX = e.clientX - rect.left; dragStartY = e.clientY - rect.top;
+                tile.style.transition = 'none'; tile.style.transform = 'scale(1.05)'; tile.style.zIndex = '5';
+                tile.setPointerCapture(e.pointerId);
+                tile.addEventListener('pointermove', onTilePointerMove);
+                tile.addEventListener('pointerup', onTilePointerUp); tile.addEventListener('pointercancel', onTilePointerUp);
+                e.preventDefault();
+            }
+
+            function onTilePointerMove(e) {
+                if (!dragStartTile || puzzleSolved) return;
+                const rect = dragStartTile.getBoundingClientRect();
+                const dx = e.clientX - rect.left - dragStartX; const dy = e.clientY - rect.top - dragStartY;
+                dragStartTile.style.transform = `translate(${dx}px, ${dy}px) scale(1.05)`;
+                e.preventDefault();
+            }
+
+            function onTilePointerUp(e) {
+                if (!dragStartTile) return;
+                const tile = dragStartTile; const centerX = e.clientX, centerY = e.clientY;
+                const emptyEl = document.querySelector('.puzzle-tile.empty');
+                if (emptyEl) {
+                    const emptyRect = emptyEl.getBoundingClientRect();
+                    if (centerX >= emptyRect.left && centerX <= emptyRect.right && centerY >= emptyRect.top && centerY <= emptyRect.bottom) {
+                        tryMove(dragStartIdx);
+                    }
+                }
+                tile.style.transition = 'transform 0.2s ease'; tile.style.transform = ''; tile.style.zIndex = '0';
+                tile.removeEventListener('pointermove', onTilePointerMove);
+                tile.removeEventListener('pointerup', onTilePointerUp);
+                tile.removeEventListener('pointercancel', onTilePointerUp);
+                dragStartTile = null; dragStartIdx = -1;
+                e.preventDefault();
+            }
+
+            puzzleGrid.addEventListener('click', (e) => {
+                if (puzzleSolved) return;
+                const tile = e.target.closest('.puzzle-tile:not(.empty)');
+                if (tile) tryMove(parseInt(tile.dataset.index));
+            });
+
+            puzzleHintBtn.addEventListener('click', () => {
+                if (puzzleSolved) { puzzleStatus.textContent = 'Вже зібрано! ❤️'; return; }
+                const adj = getAdjacentIndices(emptyIndex);
+                if (adj.length > 0) {
+                    const hintIdx = adj[0]; const hintEl = document.querySelector(`.puzzle-tile[data-index="${hintIdx}"]`);
+                    if (hintEl) {
+                        hintEl.style.boxShadow = '0 0 20px rgba(242,139,130,0.6)';
+                        setTimeout(() => { hintEl.style.boxShadow = ''; }, 1200);
+                        puzzleStatus.textContent = '👀 Перемісти цей шматочок до порожнього місця!';
+                    }
+                }
+            });
+
+            async function startConfession() {
+                const lines = confessionText.querySelectorAll('.line');
+                lines.forEach(l => l.classList.remove('show'));
+                await sleep(400);
+                for (const line of lines) {
+                    await sleep(parseInt(line.dataset.delay) || 0);
+                    line.classList.add('show');
+                    if (line.textContent.includes('❤️') || line.textContent.includes('🥰')) fireConfetti(40);
+                }
+                await sleep(3500);
+                switchScene('scene-invitation');
+            }
+
+            document.getElementById('inviteYes').addEventListener('click', () => {
+                fireConfetti(60);
+                setTimeout(() => {
+                    alert("❤️ Твоє побачення чекає на тебе! (Рев'ю тут, але посилання прибрано, тому просто привітання ❤️)");
+                }, 1000);
+            });
+
+            document.getElementById('inviteNo').addEventListener('click', () => {
+                fireConfetti(60);
+                setTimeout(() => {
+                    alert("Ну добре, тоді завтра? Макс все одно запрошує тебе ❤️");
+                }, 800);
+            });
+
+            initLoading();
+        })();
+    </script>
+</body>
+</html>
